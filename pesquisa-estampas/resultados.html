@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Resultados · Pesquisa de Estampas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="band" aria-hidden="true"></div>
+<header class="top"><div class="wrap brand"><small>Nitron · Desenvolvimento de Produtos</small><h1>Resultados da Pesquisa de Estampas</h1></div></header>
+<main class="wrap stack">
+  <form class="panel stack" id="login" style="max-width:420px">
+    <label class="f" for="senha">Senha dos resultados <input type="password" id="senha" autocomplete="current-password"></label>
+    <div class="row"><button class="btn primary" type="submit">Ver resultados</button><span class="note" id="login-note"></span></div>
+  </form>
+  <section class="stack" id="res" hidden>
+    <div class="row" style="justify-content:space-between">
+      <p class="lead">A porcentagem é de quem disse que compraria. <span id="atual"></span></p>
+      <div class="row"><button class="btn" id="btn-reload" type="button">Atualizar</button><button class="btn" id="btn-csv" type="button">Baixar CSV</button></div>
+    </div>
+    <div class="chips" id="dep-filter" role="group" aria-label="Filtrar por departamento"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:4px">
+        <span class="eyebrow">Ranking: quem compraria</span>
+        <div class="row" style="gap:12px">
+          <select id="rank-bloco" style="width:auto;padding:5px 10px;font-size:13px" aria-label="Filtrar por bloco"></select>
+          <div class="legend"><span><i style="background:var(--yes)"></i>Compraria</span><span><i style="background:var(--no)"></i>Não compraria</span></div>
+        </div>
+      </div>
+      <div id="ranking"></div>
+    </div>
+    <div class="panel"><span class="eyebrow">Por coleção</span><div class="tbl-wrap" style="margin-top:10px"><table id="by-col"></table></div></div>
+    <div class="panel"><span class="eyebrow">% compraria por departamento</span><div class="tbl-wrap" style="margin-top:10px"><table id="heat"></table></div></div>
+    <div class="panel"><span class="eyebrow">Comentários</span><div class="stack" id="comments" style="margin-top:12px;gap:10px"></div></div>
+    <div class="panel"><span class="eyebrow">Quem respondeu</span><div class="tbl-wrap" style="margin-top:10px"><table id="people"></table></div></div>
+  </section>
+</main>
+<script src="dados.js"></script>
+<script>
+(() => {
+const API = 'https://bwbeieumxcuomtrvlqxs.supabase.co/functions/v1/pdp-pesquisa-resultados';
+const P = window.PESQUISA;
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v;
+    else if (k === 'style') n.style.cssText = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null) n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return n;
+};
+const ps = []; P.blocos.forEach((b, bi) => b.colecoes.forEach(c => c.produtos.forEach(p => ps.push({p, c, b, bi}))));
+const S = {senha:'', all:[], filter:'__all', bloco:'__all'};
+const pct = n => Math.round(n*100) + '%';
+const when = iso => { try { return new Date(iso).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}); } catch { return ''; } };
+const count = (rows, id) => { let y = 0, n = 0; for (const r of rows) { const v = r.votos?.[id]; if (v === 'sim') y++; else if (v === 'nao') n++; } return {y, n, t:y+n, p:(y+n) ? y/(y+n) : 0}; };
+const heat = (p, t) => t ? `background:color-mix(in srgb, var(--yes) ${Math.round(p*100)}%, var(--no));color:#fff` : '';
+
+async function call(extra = {}){
+  const r = await fetch(API, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({senha:S.senha, pesquisa:P.pesquisa, ...extra})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || 'falha');
+  S.all = j.respostas || []; $('#atual').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) + '.';
+  render();
+}
+$('#login').addEventListener('submit', async ev => {
+  ev.preventDefault(); S.senha = $('#senha').value; $('#login-note').textContent = 'Entrando…';
+  try { await call(); $('#login').hidden = true; $('#res').hidden = false; }
+  catch (e) { $('#login-note').textContent = e.message === 'senha' ? 'Senha incorreta.' : e.message === 'senha_nao_configurada' ? 'A senha ainda não foi cadastrada no Supabase.' : 'Não foi possível carregar. Tente de novo.'; }
+});
+$('#btn-reload').addEventListener('click', () => call().catch(() => {}));
+setInterval(() => { if (S.senha && !document.hidden) call().catch(() => {}); }, 60000);
+$('#rank-bloco').append(el('option', {value:'__all', text:'Todos os blocos'}), ...P.blocos.map((b, i) => el('option', {value:b.id, text:'Bloco ' + (i+1) + ' · ' + b.nome})));
+$('#rank-bloco').addEventListener('change', e => { S.bloco = e.target.value; render(); });
+
+function render(){
+  const deps = [...new Set(S.all.map(r => r.departamento))].sort((a,b) => a.localeCompare(b, 'pt-BR'));
+  if (S.filter !== '__all' && !deps.includes(S.filter)) S.filter = '__all';
+  const chip = (v, l, n) => el('button', {type:'button', class:'chip', 'aria-pressed':String(S.filter === v), onclick: () => { S.filter = v; render(); }}, l + ' · ' + n);
+  $('#dep-filter').replaceChildren(chip('__all', 'Todos', S.all.length), ...deps.map(d => chip(d, d, S.all.filter(r => r.departamento === d).length)));
+  const rows = S.filter === '__all' ? S.all : S.all.filter(r => r.departamento === S.filter);
+  const st = ps.map(x => ({...x, ...count(rows, x.p.id)})).sort((a,b) => b.p - a.p || b.y - a.y);
+  const lead = st.find(s => s.t), Y = st.reduce((a,s) => a+s.y, 0), T = st.reduce((a,s) => a+s.t, 0);
+  const kpi = (v, l) => el('div', {class:'kpi'}, el('div', {class:'v', text:v}), el('div', {class:'l', text:l}));
+  $('#kpis').replaceChildren(
+    kpi(String(rows.length), (rows.length === 1 ? 'resposta' : 'respostas') + (S.filter === '__all' ? ' · ' + deps.length + ' departamentos' : ' · ' + S.filter)),
+    kpi(T ? pct(Y/T) : '—', 'compraria, na média de todos os produtos'),
+    kpi(lead ? lead.c.nome + ' · ' + lead.p.nome : '—', lead ? 'mais aceito · ' + pct(lead.p) + ' compraria' : 'produto mais aceito'));
+  const shown = S.bloco === '__all' ? st : st.filter(s => s.b.id === S.bloco);
+  $('#ranking').replaceChildren(...(!rows.length ? [el('div', {class:'empty'}, el('b', {text:'Nenhuma resposta ainda'}), 'Os votos aparecem aqui assim que chegarem.')] :
+    shown.map((s, i) => el('div', {class:'rank'},
+      el('div', {class:'pos', text:String(i+1)}),
+      el('div', {class:'thumb'}, el('img', {src:s.p.img, alt:'', loading:'lazy'})),
+      el('div', {class:'info'}, el('span', {class:'c', text:s.c.nome + ' · Bloco ' + (s.bi+1)}), el('b', {text:s.p.nome}),
+        el('div', {class:'split'}, s.y ? el('span', {style:`width:${s.y/s.t*100}%;background:var(--yes)`}) : null, s.n ? el('span', {style:`width:${s.n/s.t*100}%;background:var(--no)`}) : null)),
+      el('div', {class:'score'}, el('div', {class:'p', text:s.t ? pct(s.p) : '—'}), el('div', {class:'sub', text:s.y + ' sim · ' + s.n + ' não'}))))));
+  const cols = [];
+  P.blocos.forEach((b, bi) => b.colecoes.forEach(c => { const it = c.produtos.map(p => ({p, ...count(rows, p.id)})); const y = it.reduce((a,x) => a+x.y, 0), t = it.reduce((a,x) => a+x.t, 0); cols.push({c, bi, y, t, best:[...it].sort((a,b) => b.p - a.p)[0]}); }));
+  cols.sort((a,b) => (b.t ? b.y/b.t : 0) - (a.t ? a.y/a.t : 0));
+  $('#by-col').replaceChildren(el('thead', {}, el('tr', {}, ...['Coleção','Bloco','% compraria','Votos','Melhor versão'].map(t => el('th', {text:t})))),
+    el('tbody', {}, ...cols.map(x => el('tr', {}, el('td', {text:x.c.nome}), el('td', {text:String(x.bi+1)}), el('td', {class:'heat', style:heat(x.t ? x.y/x.t : 0, x.t), text:x.t ? pct(x.y/x.t) : '—'}), el('td', {text:String(x.t)}), el('td', {text:x.best?.t ? x.best.p.nome + ' (' + pct(x.best.p) + ')' : '—'})))));
+  $('#heat').replaceChildren(...(!S.all.length ? [el('tbody', {}, el('tr', {}, el('td', {class:'note', text:'Aparece quando houver respostas.'})))] : [
+    el('thead', {}, el('tr', {}, el('th', {text:'Produto'}), ...deps.map(d => el('th', {text:d + ' (' + S.all.filter(r => r.departamento === d).length + ')'})))),
+    el('tbody', {}, ...ps.map(x => el('tr', {}, el('td', {text:x.c.nome + ' · ' + x.p.nome}), ...deps.map(d => { const k = count(S.all.filter(r => r.departamento === d), x.p.id); return el('td', {class:'heat', style:heat(k.p, k.t), text:k.t ? pct(k.p) : '—'}); }))))]));
+  const cm = rows.filter(r => r.comentario);
+  $('#comments').replaceChildren(...(cm.length ? cm.map(r => el('div', {class:'cmt'}, el('p', {text:r.comentario}), el('span', {text:r.nome + ', ' + r.departamento + ' · ' + when(r.criado_em)}))) : [el('p', {class:'note', style:'margin:0', text:'Nenhum comentário ainda.'})]));
+  $('#people').replaceChildren(el('thead', {}, el('tr', {}, ...['Nome','Departamento','Compraria','Enviado',''].map(t => el('th', {text:t})))),
+    el('tbody', {}, ...(rows.length ? rows.map(r => el('tr', {}, el('td', {text:r.nome}), el('td', {text:r.departamento}), el('td', {text:ps.filter(x => r.votos?.[x.p.id] === 'sim').length + ' de ' + ps.length}), el('td', {text:when(r.criado_em)}), el('td', {}, del(r)))) : [el('tr', {}, el('td', {class:'note', colspan:'5', text:'Ninguém respondeu ainda.'}))])));
+}
+function del(r){
+  const b = el('button', {type:'button', class:'btn ghost danger sm', text:'Excluir'});
+  b.addEventListener('click', async () => {
+    if (b.dataset.c !== '1') { b.dataset.c = '1'; b.textContent = 'Confirmar'; setTimeout(() => { b.dataset.c = ''; b.textContent = 'Excluir'; }, 4000); return; }
+    b.disabled = true; try { await call({excluir:r.id}); } catch { b.disabled = false; b.textContent = 'Erro'; }
+  });
+  return b;
+}
+$('#btn-csv').addEventListener('click', () => {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = S.filter === '__all' ? S.all : S.all.filter(r => r.departamento === S.filter);
+  const lines = [['Nome','Departamento','Enviado em', ...ps.map(x => 'B' + (x.bi+1) + ' ' + x.c.nome + ' - ' + x.p.nome), 'Comentário'].map(q).join(';')];
+  for (const r of rows) lines.push([r.nome, r.departamento, r.criado_em, ...ps.map(x => r.votos?.[x.p.id] === 'sim' ? 'Compraria' : r.votos?.[x.p.id] === 'nao' ? 'Não compraria' : ''), r.comentario].map(q).join(';'));
+  const a = el('a', {href: URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'})), download:'pesquisa-estampas.csv'});
+  document.body.append(a); a.click(); a.remove();
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Pesquisa de Estampas · Nitron</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="band" aria-hidden="true"></div>
+<header class="top"><div class="wrap brand"><small>Nitron · Desenvolvimento de Produtos</small><h1 id="titulo">Pesquisa de Estampas</h1></div></header>
+<main class="wrap stack">
+  <div class="panel thanks" id="thanks" hidden>
+    <h2>Obrigado pela resposta!</h2>
+    <p class="lead">Seus votos foram registrados. Se estiver num celular compartilhado, pode passar para a próxima pessoa.</p>
+    <button type="button" class="btn primary" id="next">Nova resposta</button>
+  </div>
+  <p class="lead" id="intro"></p>
+  <form id="form" novalidate class="stack">
+    <div class="panel">
+      <div class="grid2">
+        <label class="f" for="f-nome">Seu nome <input type="text" id="f-nome" autocomplete="name" placeholder="Nome e sobrenome" maxlength="120"></label>
+        <label class="f" for="f-depto">Departamento <select id="f-depto"></select></label>
+      </div>
+      <label class="hp" aria-hidden="true">Site <input type="text" id="f-site" tabindex="-1" autocomplete="off"></label>
+    </div>
+    <div id="blocos" class="stack" style="gap:24px"></div>
+    <div class="panel">
+      <label class="f" for="f-coment">Algum comentário? <span class="note" style="font-weight:400">Opcional</span>
+        <textarea id="f-coment" maxlength="2000" placeholder="Ex.: compraria o Folhas se tivesse em versão só com dispenser"></textarea></label>
+    </div>
+    <div id="form-err" class="msg err" hidden></div>
+    <div class="sendbar">
+      <div class="progress"><div class="track"><span id="prog-bar"></span></div><span id="prog-txt"></span></div>
+      <div class="row"><span class="note" id="send-note"></span><button type="submit" class="btn primary" id="btn-send">Enviar respostas</button></div>
+    </div>
+  </form>
+</main>
+<dialog id="zoom"><img id="zoom-img" alt=""></dialog>
+<script src="dados.js"></script>
+<script>
+(() => {
+const API = 'https://bwbeieumxcuomtrvlqxs.supabase.co/functions/v1/pdp-pesquisa-votar';
+const P = window.PESQUISA;
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v;
+    else if (k === 'html') n.innerHTML = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null) n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return n;
+};
+const ICON_Y = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>';
+const ICON_N = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+const prods = P.blocos.flatMap(b => b.colecoes.flatMap(c => c.produtos));
+let votos = {};
+
+$('#titulo').textContent = P.titulo; $('#intro').textContent = P.intro;
+document.title = P.titulo + ' · Nitron';
+$('#f-depto').append(el('option', {value:'', text:'Selecione…'}), ...P.departamentos.map(d => el('option', {value:d, text:d})));
+$('#zoom').addEventListener('click', () => $('#zoom').close());
+
+$('#blocos').append(...P.blocos.map((b, bi) => el('div', {class:'stack'},
+  el('div', {class:'bloco-head'}, el('span', {class:'eyebrow', text:'Bloco ' + (bi+1) + ' de ' + P.blocos.length}), el('h2', {text:b.nome})),
+  ...b.colecoes.map(c => el('article', {class:'colecao'},
+    el('div', {class:'col-head'}, el('small', {text:'Coleção'}), el('h3', {text:c.nome}), c.descricao ? el('p', {text:c.descricao}) : null),
+    el('div', {class:'prods'}, ...c.produtos.map(p => card(p, c))))))));
+
+function card(p, c){
+  const label = c.nome + ' · ' + p.nome, name = 'v-' + p.id;
+  const opt = (val, cls, txt, icon) => {
+    const id = name + '-' + val;
+    const lab = el('label', {for:id, html:icon}); lab.append(txt);
+    return [el('input', {type:'radio', name, id, value:val, class:cls, onchange: () => { votos[p.id] = val; box.classList.remove('missing'); prog(); }}), lab];
+  };
+  const img = el('img', {src:p.img, alt:label, loading:'lazy'});
+  const box = el('div', {class:'prod', id:'p-' + p.id},
+    el('button', {type:'button', class:'ph', 'aria-label':'Ampliar ' + label, onclick: () => { $('#zoom-img').src = p.img; $('#zoom-img').alt = label; $('#zoom').showModal(); }}, img),
+    el('div', {class:'pb'}, el('h4', {text:p.nome}), p.detalhe ? el('p', {class:'det', text:p.detalhe}) : null,
+      el('div', {class:'vote', role:'radiogroup', 'aria-label':'Você compraria ' + label + '?'}, ...opt('sim','y','Compraria',ICON_Y), ...opt('nao','n','Não compraria',ICON_N))));
+  return box;
+}
+function prog(){
+  const done = prods.filter(p => votos[p.id]).length;
+  $('#prog-txt').textContent = done + ' de ' + prods.length + ' avaliados';
+  $('#prog-bar').style.width = (done / prods.length * 100) + '%';
+}
+prog();
+
+$('#form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const err = $('#form-err'); err.hidden = true;
+  const nome = $('#f-nome').value.trim(), dep = $('#f-depto').value;
+  const faltam = prods.filter(p => !votos[p.id]);
+  document.querySelectorAll('.prod').forEach(c => c.classList.remove('missing'));
+  faltam.forEach(p => document.getElementById('p-' + p.id).classList.add('missing'));
+  const probs = [];
+  if (!nome) probs.push('seu nome');
+  if (!dep) probs.push('o departamento');
+  if (faltam.length) probs.push(faltam.length === 1 ? 'a avaliação de 1 produto (marcado em vermelho)' : 'a avaliação de ' + faltam.length + ' produtos (marcados em vermelho)');
+  if (probs.length) {
+    err.textContent = 'Falta preencher ' + probs.join(', ') + '.'; err.hidden = false;
+    ((!nome || !dep) ? $('#f-nome') : document.getElementById('p-' + faltam[0].id)).scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  const btn = $('#btn-send'); btn.disabled = true; $('#send-note').textContent = 'Enviando…';
+  try {
+    const r = await fetch(API, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({
+      pesquisa: P.pesquisa, nome, departamento: dep, votos, comentario: $('#f-coment').value.trim(), site: $('#f-site').value, origem:'site'})});
+    if (!r.ok) throw new Error(r.status === 429 ? 'limite' : 'falha');
+    $('#form').hidden = true; $('#intro').hidden = true; $('#thanks').hidden = false; window.scrollTo({top:0});
+  } catch (e) {
+    err.textContent = e.message === 'limite' ? 'Muitas respostas seguidas deste local. Espere alguns minutos e tente de novo.' : 'Não foi possível enviar agora. Verifique a internet e tente de novo.';
+    err.hidden = false;
+  } finally { btn.disabled = false; $('#send-note').textContent = ''; }
+});
+$('#next').addEventListener('click', () => {
+  votos = {}; $('#form').reset(); document.querySelectorAll('.prod.missing').forEach(c => c.classList.remove('missing'));
+  $('#thanks').hidden = true; $('#form').hidden = false; $('#intro').hidden = false; prog(); window.scrollTo({top:0});
+});
+})();
+</script>
+</body>
+</html>
