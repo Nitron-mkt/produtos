@@ -61,7 +61,7 @@ const ps = []; P.blocos.forEach((b, bi) => b.colecoes.forEach(c => c.produtos.fo
 const S = {senha:'', all:[], filter:'__all', bloco:'__all'};
 const pct = n => Math.round(n*100) + '%';
 const when = iso => { try { return new Date(iso).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}); } catch { return ''; } };
-const count = (rows, id) => { let y = 0, n = 0; for (const r of rows) { const v = r.votos?.[id]; if (v === 'sim') y++; else if (v === 'nao') n++; } return {y, n, t:y+n, p:(y+n) ? y/(y+n) : 0}; };
+const count = (rows, id) => { let y = 0, n = 0; for (const r of rows) { const v = r.votos?.[id]; if (v === 'sim') y++; else if (v === 'nao') n++; } return {y, n, t:y+n, pc:(y+n) ? y/(y+n) : 0}; };
 const heat = (p, t) => t ? `background:color-mix(in srgb, var(--yes) ${Math.round(p*100)}%, var(--no));color:#fff` : '';
 
 async function call(extra = {}){
@@ -87,13 +87,13 @@ function render(){
   const chip = (v, l, n) => el('button', {type:'button', class:'chip', 'aria-pressed':String(S.filter === v), onclick: () => { S.filter = v; render(); }}, l + ' · ' + n);
   $('#dep-filter').replaceChildren(chip('__all', 'Todos', S.all.length), ...deps.map(d => chip(d, d, S.all.filter(r => r.departamento === d).length)));
   const rows = S.filter === '__all' ? S.all : S.all.filter(r => r.departamento === S.filter);
-  const st = ps.map(x => ({...x, ...count(rows, x.p.id)})).sort((a,b) => b.p - a.p || b.y - a.y);
+  const st = ps.map(x => ({...x, ...count(rows, x.p.id)})).sort((a,b) => b.pc - a.pc || b.y - a.y);
   const lead = st.find(s => s.t), Y = st.reduce((a,s) => a+s.y, 0), T = st.reduce((a,s) => a+s.t, 0);
   const kpi = (v, l) => el('div', {class:'kpi'}, el('div', {class:'v', text:v}), el('div', {class:'l', text:l}));
   $('#kpis').replaceChildren(
     kpi(String(rows.length), (rows.length === 1 ? 'resposta' : 'respostas') + (S.filter === '__all' ? ' · ' + deps.length + ' departamentos' : ' · ' + S.filter)),
     kpi(T ? pct(Y/T) : '—', 'compraria, na média de todos os produtos'),
-    kpi(lead ? lead.c.nome + ' · ' + lead.p.nome : '—', lead ? 'mais aceito · ' + pct(lead.p) + ' compraria' : 'produto mais aceito'));
+    kpi(lead ? lead.c.nome + ' · ' + lead.p.nome : '—', lead ? 'mais aceito · ' + pct(lead.pc) + ' compraria' : 'produto mais aceito'));
   const shown = S.bloco === '__all' ? st : st.filter(s => s.b.id === S.bloco);
   $('#ranking').replaceChildren(...(!rows.length ? [el('div', {class:'empty'}, el('b', {text:'Nenhuma resposta ainda'}), 'Os votos aparecem aqui assim que chegarem.')] :
     shown.map((s, i) => el('div', {class:'rank'},
@@ -101,15 +101,15 @@ function render(){
       el('div', {class:'thumb'}, el('img', {src:s.p.img, alt:'', loading:'lazy'})),
       el('div', {class:'info'}, el('span', {class:'c', text:s.c.nome + ' · Bloco ' + (s.bi+1)}), el('b', {text:s.p.nome}),
         el('div', {class:'split'}, s.y ? el('span', {style:`width:${s.y/s.t*100}%;background:var(--yes)`}) : null, s.n ? el('span', {style:`width:${s.n/s.t*100}%;background:var(--no)`}) : null)),
-      el('div', {class:'score'}, el('div', {class:'p', text:s.t ? pct(s.p) : '—'}), el('div', {class:'sub', text:s.y + ' sim · ' + s.n + ' não'}))))));
+      el('div', {class:'score'}, el('div', {class:'p', text:s.t ? pct(s.pc) : '—'}), el('div', {class:'sub', text:s.y + ' sim · ' + s.n + ' não'}))))));
   const cols = [];
-  P.blocos.forEach((b, bi) => b.colecoes.forEach(c => { const it = c.produtos.map(p => ({p, ...count(rows, p.id)})); const y = it.reduce((a,x) => a+x.y, 0), t = it.reduce((a,x) => a+x.t, 0); cols.push({c, bi, y, t, best:[...it].sort((a,b) => b.p - a.p)[0]}); }));
+  P.blocos.forEach((b, bi) => b.colecoes.forEach(c => { const it = c.produtos.map(p => ({p, ...count(rows, p.id)})); const y = it.reduce((a,x) => a+x.y, 0), t = it.reduce((a,x) => a+x.t, 0); cols.push({c, bi, y, t, best:[...it].sort((a,b) => b.pc - a.pc)[0]}); }));
   cols.sort((a,b) => (b.t ? b.y/b.t : 0) - (a.t ? a.y/a.t : 0));
   $('#by-col').replaceChildren(el('thead', {}, el('tr', {}, ...['Coleção','Bloco','% compraria','Votos','Melhor versão'].map(t => el('th', {text:t})))),
-    el('tbody', {}, ...cols.map(x => el('tr', {}, el('td', {text:x.c.nome}), el('td', {text:String(x.bi+1)}), el('td', {class:'heat', style:heat(x.t ? x.y/x.t : 0, x.t), text:x.t ? pct(x.y/x.t) : '—'}), el('td', {text:String(x.t)}), el('td', {text:x.best?.t ? x.best.p.nome + ' (' + pct(x.best.p) + ')' : '—'})))));
+    el('tbody', {}, ...cols.map(x => el('tr', {}, el('td', {text:x.c.nome}), el('td', {text:String(x.bi+1)}), el('td', {class:'heat', style:heat(x.t ? x.y/x.t : 0, x.t), text:x.t ? pct(x.y/x.t) : '—'}), el('td', {text:String(x.t)}), el('td', {text:x.best?.t ? x.best.p.nome + ' (' + pct(x.best.pc) + ')' : '—'})))));
   $('#heat').replaceChildren(...(!S.all.length ? [el('tbody', {}, el('tr', {}, el('td', {class:'note', text:'Aparece quando houver respostas.'})))] : [
     el('thead', {}, el('tr', {}, el('th', {text:'Produto'}), ...deps.map(d => el('th', {text:d + ' (' + S.all.filter(r => r.departamento === d).length + ')'})))),
-    el('tbody', {}, ...ps.map(x => el('tr', {}, el('td', {text:x.c.nome + ' · ' + x.p.nome}), ...deps.map(d => { const k = count(S.all.filter(r => r.departamento === d), x.p.id); return el('td', {class:'heat', style:heat(k.p, k.t), text:k.t ? pct(k.p) : '—'}); }))))]));
+    el('tbody', {}, ...ps.map(x => el('tr', {}, el('td', {text:x.c.nome + ' · ' + x.p.nome}), ...deps.map(d => { const k = count(S.all.filter(r => r.departamento === d), x.p.id); return el('td', {class:'heat', style:heat(k.pc, k.t), text:k.t ? pct(k.pc) : '—'}); }))))]));
   const cm = rows.filter(r => r.comentario);
   $('#comments').replaceChildren(...(cm.length ? cm.map(r => el('div', {class:'cmt'}, el('p', {text:r.comentario}), el('span', {text:r.nome + ', ' + r.departamento + ' · ' + when(r.criado_em)}))) : [el('p', {class:'note', style:'margin:0', text:'Nenhum comentário ainda.'})]));
   $('#people').replaceChildren(el('thead', {}, el('tr', {}, ...['Nome','Departamento','Compraria','Enviado',''].map(t => el('th', {text:t})))),
