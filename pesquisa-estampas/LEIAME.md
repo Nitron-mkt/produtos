@@ -4,7 +4,7 @@ Arquivos estáticos para subir no FTP (copiar a pasta inteira, mantendo `img/`).
 
 - `index.html` — formulário (nome, departamento, Compraria / Não compraria por produto)
 - `resultados.html` — resultados com senha
-- `dados.js` — blocos, coleções e produtos (37 itens em 5 blocos)
+- `dados.js` — blocos, coleções e produtos (39 itens em 5 blocos)
 - `estilo.css`, `img/` — visual e imagens
 
 Back-end no Supabase `bwbeieumxcuomtrvlqxs`:

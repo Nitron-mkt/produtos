@@ -95,6 +95,25 @@ window.PESQUISA = {
        "img": "img/p1pedras-azul.jpg"
       }
      ]
+    },
+    {
+     "id": "c1couro",
+     "nome": "Couro Preto",
+     "descricao": "Acabamento texturizado que imita couro, todo em preto, com tampa transparente e bandeja de madeira.",
+     "produtos": [
+      {
+       "id": "p1couro-kit3",
+       "nome": "Preto texturizado",
+       "detalhe": "Kit 3 peças: dispenser, porta-escovas e porta-algodão",
+       "img": "img/p1couro-kit3.jpg"
+      },
+      {
+       "id": "p1couro-kit2",
+       "nome": "Preto texturizado",
+       "detalhe": "Kit 2 peças: dispenser e porta-escovas",
+       "img": "img/p1couro-kit2.jpg"
+      }
+     ]
     }
    ]
   },
