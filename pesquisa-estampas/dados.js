@@ -124,37 +124,49 @@ window.PESQUISA = {
     {
      "id": "c2potes",
      "nome": "Potes com adesivo transparente",
-     "descricao": "Adesivo transparente aplicado na tampa fixa. A imagem mostra a estampa, a tampa vista de cima com alimento dentro e os potes de tampa preta e de tampa transparente.",
+     "descricao": "Adesivo transparente aplicado na tampa do pote.",
      "produtos": [
       {
-       "id": "p2azulejo",
+       "id": "p2azulejo2",
        "nome": "Azulejo",
        "detalhe": "",
-       "img": "img/p2azulejo.jpg"
+       "img": "img/p2azulejo2.jpg"
       },
       {
-       "id": "p2limao",
-       "nome": "Limão-siciliano",
+       "id": "p2limao2",
+       "nome": "Limão",
        "detalhe": "",
-       "img": "img/p2limao.jpg"
+       "img": "img/p2limao2.jpg"
       },
       {
        "id": "p2cookies",
        "nome": "Cookies",
        "detalhe": "",
-       "img": "img/p2cookies.jpg"
+       "img": "img/p2cookies-v2.jpg"
       },
       {
        "id": "p2temperos",
        "nome": "Temperos",
        "detalhe": "",
-       "img": "img/p2temperos.jpg"
+       "img": "img/p2temperos-v2.jpg"
       },
       {
        "id": "p2macarrao",
        "nome": "Macarrão",
        "detalhe": "",
-       "img": "img/p2macarrao.jpg"
+       "img": "img/p2macarrao-v2.jpg"
+      },
+      {
+       "id": "p2geometrico",
+       "nome": "Geométrico",
+       "detalhe": "",
+       "img": "img/p2geometrico.jpg"
+      },
+      {
+       "id": "p2piquenique",
+       "nome": "Piquenique",
+       "detalhe": "",
+       "img": "img/p2piquenique.jpg"
       }
      ]
     }
