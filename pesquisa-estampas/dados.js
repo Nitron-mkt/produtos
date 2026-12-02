@@ -167,6 +167,30 @@ window.PESQUISA = {
        "nome": "Piquenique",
        "detalhe": "",
        "img": "img/p2piquenique.jpg"
+      },
+      {
+       "id": "p2tropical",
+       "nome": "Paisagem tropical",
+       "detalhe": "Pote pêssego translúcido",
+       "img": "img/p2tropical.jpg"
+      },
+      {
+       "id": "p2ninfeias",
+       "nome": "Ninfeias",
+       "detalhe": "Pote azul-lilás translúcido",
+       "img": "img/p2ninfeias.jpg"
+      },
+      {
+       "id": "p2noite",
+       "nome": "Noite estrelada",
+       "detalhe": "Pote azul translúcido",
+       "img": "img/p2noite.jpg"
+      },
+      {
+       "id": "p2onda",
+       "nome": "A grande onda",
+       "detalhe": "Pote transparente",
+       "img": "img/p2onda.jpg"
       }
      ]
     }
