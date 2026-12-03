@@ -11,7 +11,7 @@ window.PESQUISA = {
   "Compras",
   "Logística",
   "Financeiro",
-  "Administrativo",
+  "RH/DP",
   "Diretoria",
   "Outro"
  ],
