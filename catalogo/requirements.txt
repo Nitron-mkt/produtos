@@ -1,0 +1,9 @@
+pillow>=10
+numpy>=1.26
+opencv-python-headless>=4.9
+scikit-image>=0.22
+rembg>=2.0.50
+onnxruntime>=1.17
+google-genai>=1.0
+openpyxl>=3.1
+pandas>=2.1
