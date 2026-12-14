@@ -42,7 +42,7 @@ Regras:
 
 - Uma coluna por tamanho, ordenadas do **maior para o menor**, da esquerda para a direita (16L · 8L · 4L · 2L).
 - Coluna = litragem (semibold 13,3) → referência (bold 9) → código de barras.
-- Colunas em left 45 / 165,5 / 286 / 406,4 → **passo de 120,4 px (31,8 mm)**.
+- Colunas em left 48,23 / 168,6 / 289,0 / 409,4 → **passo de 120,4 px (31,8 mm)**.
 - Código de barras: retângulo de **100 × 38 px (26,5 × 10 mm)** com a imagem do EAN-13 recortada dentro.
   Alt text no formato `EAN <13 dígitos> ref <referência>`.
 - O nome da cor fica na mesma faixa, à direita do bloco, alinhado ao meio dos códigos de barras.
@@ -53,14 +53,16 @@ Regras:
    (`AD_VW_COM_CADPRODUTOS`), nunca truncada.
 2. **EAN da própria referência e da própria cor**, cada coluna com o seu. Puxar `EAN13` da
    mesma view e conferir `EAN13_SITUACAO = 'OK'`.
-3. **A cor da foto existe no cadastro e está vendendo.** Se não houver ref `.NNN.` ativa nessa
-   cor, a página não fecha.
+3. **A cor da foto existe no cadastro.** Cor de lançamento (selo NOVA COR) pode ainda não ter
+   venda, mas precisa ter ref `.NNN.` e EAN cadastrados antes de fechar a página.
 4. A embalagem (`.006.` / `.012.`) é a de canal, a mesma usada nas páginas de variação.
-5. Margens: o título está em left 48, o rodapé em 45 e o fólio em 40. Alinhar numa margem só.
+5. **Margem única de 48,23 px (~7,7 mm do corte)** para título, subtítulo, rodapé, fólio e,
+   espelhada à direita, para o selo (borda direita em 764,77 px).
 6. Remover a guia de corte antes de exportar.
 
-## Pontos de atenção técnicos
+## Código de barras — decisão de design (14/12/2026)
 
-- O EAN-13 a 26,5 mm de largura fica em ~71% do tamanho nominal (37,3 mm). O mínimo da GS1 é
-  80% (~29,8 mm), e a altura truncada em 10 mm piora a leitura. Se o cliente for ler o código
-  do catálogo impresso, testar com leitor ou subir para ≥ 30 × 15 mm.
+- **Formato achatado é escolha do layout, não erro.** Manter o retângulo de 100 × 38 px com a
+  imagem recortada dentro (imageBox 102,06 × 51,67, top −6,05, left −1). A versão em 80% da GS1
+  foi testada e recusada: aumenta o branco sem ganho visual.
+- Selo de novidade (ex.: "NOVA COR") vai no canto superior direito, na margem de 48,23 px.
