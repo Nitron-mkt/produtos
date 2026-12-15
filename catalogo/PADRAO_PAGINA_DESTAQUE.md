@@ -66,3 +66,25 @@ Regras:
   imagem recortada dentro (imageBox 102,06 × 51,67, top −6,05, left −1). A versão em 80% da GS1
   foi testada e recusada: aumenta o branco sem ganho visual.
 - Selo de novidade (ex.: "NOVA COR") vai no canto superior direito, na margem de 48,23 px.
+
+---
+
+# Padrão — Página Destaque 2 (variação de cores)
+
+Referência: pág. 5 do design (Caixa Org. Baixa Rattan), aplicado em 15/12/2026. Mesma família da pág. 3.
+
+- Foto full screen com prateleiras: uma cor por prateleira, tamanhos do maior para o menor.
+- Abaixo (ou acima) de cada prateleira, o **mesmo bloco do rodapé da Destaque 1**:
+  - colunas em left 48,23 / 168,6 / 289,0 / 409,4 (passo 120,4 px);
+  - litragem `YAFdJsMWVVc` semibold 13,3 → ref `YAFcfr0ZwUA` bold 9 (+14,84 px) →
+    código de barras 100 × 38 px achatado (+26,46 px);
+  - texto em #1A1A1A (ref em preto, não cinza).
+- Nome da cor: `YAFdtQi73Xs` ultrabold 19, tracking +0,10, CAIXA ALTA, #1F1F1F, a ~23 px da
+  última coluna, centrado na altura do código de barras. **Sem etiqueta/pílula de cor.**
+- Página ímpar: fólio, "Nitron" e "VARIAÇÃO DE CORES" alinhados a 48,23 px da borda direita.
+- A aba lateral "CATEGORIA ORGANIZAÇÃO" sangra de propósito; o aviso de sobreposição do Canva
+  nela é falso positivo.
+
+## Regra de trabalho
+
+O usuário autorizou (15/12/2026): **aplicar e salvar as edições no Canva sem pedir confirmação.**
